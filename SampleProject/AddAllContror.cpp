@@ -1,4 +1,4 @@
-#include "NumberAnimationController.h"
+#include "AddAllContror.h"
 #include <algorithm>
 void NumberAnimationController::init(const std::string& c,
     const std::string& i,
