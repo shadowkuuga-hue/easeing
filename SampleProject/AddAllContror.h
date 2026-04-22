@@ -9,9 +9,9 @@ enum class AnimMode {
 
 class NumberAnimationController {
 public:
-    void init(const std::string& changePath,
-        const std::string& idlePath,
-        int frameCount);
+    void init(const std::string& c,
+        const std::string& i,
+        int f);
 
     void startNormal();
     void startBurst();
@@ -33,12 +33,15 @@ private:
     float burstTimer_ = 0.f;
     bool burstStarted_ = false;
 
-    // 色制御
+    // 色補間（修正版）
     sf::Color currentColor_ = sf::Color::White;
+    sf::Color startColor_ = sf::Color::White;
     sf::Color targetColor_ = sf::Color::White;
+
     float colorTime_ = 0.f;
+    float colorDuration_ = 0.3f;
 
 private:
     void updateColor(float dt);
-    sf::Color getTargetColor(int value);
+    sf::Color getTargetColor(int v);
 };

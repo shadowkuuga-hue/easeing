@@ -1,17 +1,20 @@
 #include "NumberAnimation.h"
 #include <algorithm>
 
-void NumberAnimation::load(const std::string& changePath,
-    const std::string& idlePath,
-    int frameCount) {
+void NumberAnimation::load(const std::string& c,
+    const std::string& i,
+    int f) {
 
-    for (int i = 0; i < frameCount; i++) {
-        sf::Texture c, iTex;
-        c.loadFromFile(changePath + std::to_string(i) + ".png");
-        iTex.loadFromFile(idlePath + std::to_string(i) + ".png");
+    changeTex_.reserve(f);
+    idleTex_.reserve(f);
 
-        changeTex_.push_back(c);
-        idleTex_.push_back(iTex);
+    for (int n = 0; n < f; n++) {
+        sf::Texture ct, it;
+        ct.loadFromFile(c + std::to_string(n) + ".png");
+        it.loadFromFile(i + std::to_string(n) + ".png");
+
+        changeTex_.push_back(std::move(ct));
+        idleTex_.push_back(std::move(it));
     }
 
     digits_.resize(3);
@@ -22,6 +25,9 @@ void NumberAnimation::start() {
 }
 
 void NumberAnimation::setNumber(int value) {
+
+    value = std::max(0, std::min(maxValue_, value));
+
     currentNumber_ = value;
     updateDigits(currentNumber_);
 }
@@ -31,7 +37,7 @@ void NumberAnimation::setColor(const sf::Color& color) {
 }
 
 void NumberAnimation::setChangeDuration(float v) {
-    changeDuration_ = v;
+    changeDuration_ = std::max(0.01f, v);
 }
 
 void NumberAnimation::update(float dt) {
@@ -84,12 +90,26 @@ void NumberAnimation::updateDigits(int newValue) {
         digits_[i].value = newDigits[i];
     }
 }
+void NumberAnimation::setMaxValue(int max) {
+    maxValue_ = std::max(1, max);
+}
 
+void NumberAnimation::setPosition(float x, float y) {
+    posX_ = x;
+    posY_ = y;
+}
 void NumberAnimation::draw(sf::RenderWindow& window) {
 
-    float baseX = 100.f;
+    float digitWidth = 80.f;
+    float totalWidth = digitWidth * digits_.size();
 
-    for (int i = 0; i < 3; i++) {
+    // ★ 左端寄せ（少し余白）
+    float baseX = posX_;
+
+    // ★ 縦中央
+    float baseY = posY_;
+
+    for (int i = 0; i < digits_.size(); i++) {
 
         sf::Sprite sprite;
 
@@ -97,9 +117,7 @@ void NumberAnimation::draw(sf::RenderWindow& window) {
             float t = digits_[i].changeTime / changeDuration_;
             t = std::min(t, 1.0f);
 
-            float eased = ApplyEase(t, EaseType::EaseOut);
-
-            int frame = static_cast<int>(eased * (changeTex_.size() - 1));
+            int frame = static_cast<int>(t * (changeTex_.size() - 1));
             sprite.setTexture(changeTex_[frame]);
         }
         else {
@@ -109,7 +127,12 @@ void NumberAnimation::draw(sf::RenderWindow& window) {
         }
 
         sprite.setColor(currentColor_);
-        sprite.setPosition(baseX + i * 80.f, 200.f);
+
+        sprite.setPosition(
+            baseX + i * digitWidth,
+            baseY
+        );
+
         window.draw(sprite);
     }
 }

@@ -1,20 +1,31 @@
 #include "NumberAnimationController.h"
-
+#include <algorithm>
 void NumberAnimationController::init(const std::string& c,
     const std::string& i,
-    int f) {
+    int f,
+    sf::RenderWindow& window) {
+
     anim_.load(c, i, f);
+
+    // ★ 最大値
+    anim_.setMaxValue(100);
+
+    // ★ 画面中央左
+    float y = window.getSize().y * 0.5f;
+    anim_.setPosition(20.f, y);
 }
 
 void NumberAnimationController::startNormal() {
     mode_ = AnimMode::Normal;
+    value_ = 0;
     anim_.start();
 }
 
 void NumberAnimationController::startBurst() {
     mode_ = AnimMode::Burst;
-    burstStarted_ = false;
+    value_ = 0;
     burstTimer_ = 0.f;
+    burstStarted_ = false;
     anim_.start();
 }
 
@@ -30,23 +41,25 @@ void NumberAnimationController::updateColor(float dt) {
     sf::Color newTarget = getTargetColor(value_);
 
     if (newTarget != targetColor_) {
+        startColor_ = currentColor_;
         targetColor_ = newTarget;
         colorTime_ = 0.f;
     }
 
     colorTime_ += dt;
-    float t = std::min(colorTime_ / 0.3f, 1.0f);
-    t = ApplyEase(t, EaseType::EaseOut);
 
-    currentColor_.r = currentColor_.r + (targetColor_.r - currentColor_.r) * t;
-    currentColor_.g = currentColor_.g + (targetColor_.g - currentColor_.g) * t;
-    currentColor_.b = currentColor_.b + (targetColor_.b - currentColor_.b) * t;
+    float t = std::min(colorTime_ / colorDuration_, 1.0f);
+
+    currentColor_.r = startColor_.r + (targetColor_.r - startColor_.r) * t;
+    currentColor_.g = startColor_.g + (targetColor_.g - startColor_.g) * t;
+    currentColor_.b = startColor_.b + (targetColor_.b - startColor_.b) * t;
 
     anim_.setColor(currentColor_);
 }
 
 void NumberAnimationController::update(float dt) {
 
+    // Burst遅延
     if (mode_ == AnimMode::Burst) {
 
         burstTimer_ += dt;
@@ -57,15 +70,23 @@ void NumberAnimationController::update(float dt) {
                 interval_ = 0.02f;
                 anim_.setChangeDuration(0.15f);
             }
-            return;
         }
     }
 
+    // 数値更新（フレームスキップ対応）
     timer_ += dt;
 
-    if (timer_ > interval_) {
-        timer_ = 0.f;
-        value_ = (value_ + 1) % 1000;
+    while (timer_ > interval_) {
+        timer_ -= interval_;
+
+        if (mode_ == AnimMode::Burst && !burstStarted_) continue;
+
+        value_++;
+
+        if (value_ > 100) {
+            value_ = 100; // ★止める（ループしない）
+        }
+
         anim_.setNumber(value_);
     }
 
